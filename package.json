@@ -1,0 +1,30 @@
+{
+  "name": "@coldseal/program",
+  "version": "0.1.0",
+  "description": "Coldseal sealed-order perpetuals program for Solana (devnet) with its TypeScript client",
+  "type": "module",
+  "exports": {
+    "./client": {
+      "types": "./client/index.d.mts",
+      "default": "./client/index.mjs"
+    }
+  },
+  "files": ["client", "idl"],
+  "scripts": {
+    "build": "cargo build-sbf --arch v3 --manifest-path programs/coldseal/Cargo.toml",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@solana/web3.js": "1.98.4"
+  },
+  "devDependencies": {
+    "@solana/kit": "8.7.0",
+    "bs58": "6.0.0",
+    "litesvm": "1.6.5"
+  },
+  "overrides": {
+    "toml": "^5.0.1"
+  }
+}
