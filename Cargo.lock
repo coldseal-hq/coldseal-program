@@ -458,8 +458,14 @@ version = "0.1.0"
 dependencies = [
  "anchor-lang",
  "anchor-spl",
+ "coldseal-percolator",
  "solana-sha256-hasher",
 ]
+
+[[package]]
+name = "coldseal-percolator"
+version = "0.1.0"
+source = "git+https://github.com/coldseal-hq/coldseal-percolator?rev=7ad8c7ea42005fcabad8236243b0fa34b80258b7#7ad8c7ea42005fcabad8236243b0fa34b80258b7"
 
 [[package]]
 name = "const-crypto"

@@ -53,6 +53,7 @@ To deploy your own copy, generate a new program keypair, update `declare_id!`, `
 ## Layout
 
 - `programs/coldseal/src`: `lib.rs` (instructions), `engine.rs` (position changes), `state.rs` (accounts, haircut), `math.rs` (checked fixed point)
+- Risk rules come from [coldseal-percolator](https://github.com/coldseal-hq/coldseal-percolator), pinned by commit
 - `client`: instruction builders, order hashing and account decoding
 - `idl`: the program interface
 
@@ -63,8 +64,13 @@ To deploy your own copy, generate a new program keypair, update `declare_id!`, `
 - **Optional reveal.** A trader can skip revealing and lose only the bond.
 - **LP withdrawals** use the last pushed prices.
 - **First caller initializes.** Run setup immediately after deploying and check the admin.
-- **Positions belong to the wallet.** Post-quantum position keys are a design only; see [coldseal-quantum](https://github.com/coldseal-hq/coldseal-quantum).
+- **Positions belong to the wallet.** A post-quantum key can own an account through the separate [coldseal-quantum](https://github.com/coldseal-hq/coldseal-quantum) program.
 
 ## Related
 
 [coldseal-perps](https://github.com/coldseal-hq/coldseal-perps) · [coldseal-percolator](https://github.com/coldseal-hq/coldseal-percolator) · [coldseal-quantum](https://github.com/coldseal-hq/coldseal-quantum)
+
+
+## License
+
+[Apache-2.0](LICENSE)

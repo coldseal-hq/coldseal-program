@@ -9,6 +9,7 @@ pub mod errors;
 pub mod math;
 pub mod state;
 
+use coldseal_percolator::rules;
 use errors::ColdError;
 use math::*;
 use state::*;
@@ -333,12 +334,7 @@ pub mod coldseal {
         let m = &mut ctx.accounts.market;
         require!(clock.unix_timestamp - m.last_funding >= FUNDING_INTERVAL, ColdError::TooEarly);
         m.require_fresh(clock.slot)?;
-        let (l, s) = (m.long_size as i128, m.short_size as i128);
-        let rate = if l + s == 0 {
-            0
-        } else {
-            to_i64(FUNDING_K as i128 * (l - s) / (l + s))?.clamp(-FUNDING_CAP, FUNDING_CAP)
-        };
+        let rate = rules::funding_rate(m.long_size, m.short_size);
         let step = to_i64(rate as i128 * m.price as i128 / ONE as i128)?;
         m.funding_index = m.funding_index.checked_add(step).ok_or(ColdError::Math)?;
         m.funding_rate = rate;
@@ -363,13 +359,14 @@ pub mod coldseal {
         let price = market.price;
         let value = notional(pos.size, price)?;
         let equity = pos.margin as i128 + pos.pnl(price)? - pos.funding_due(market.funding_index);
-        require!(equity < bps(value, market.maintenance_bps)? as i128, ColdError::Healthy);
+        let unhealthy = rules::below_maintenance(equity, value, market.maintenance_bps as u64).map_err(risk)?;
+        require!(unhealthy, ColdError::Healthy);
 
         let before = user.collateral;
         let closed = engine::close(vault, market, user, pos.size, price)?;
         // The fee comes only from what this position returned.
         let returned = sub(user.collateral, before)?;
-        let fee = bps(value, LIQ_FEE_BPS)?.min(returned);
+        let fee = rules::liquidation_fee(value, returned).map_err(risk)?;
         user.collateral -= fee;
         let reward = fee / 2;
         vault.collateral = sub(vault.collateral, fee - reward)?;

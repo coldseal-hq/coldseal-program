@@ -1,5 +1,6 @@
 use crate::errors::ColdError;
 use crate::math::*;
+use coldseal_percolator::{haircut, rules};
 use anchor_lang::prelude::*;
 
 pub const MAX_MARKETS: usize = 3;
@@ -9,10 +10,6 @@ pub const MAX_ORACLE_AGE_SLOTS: u64 = 150;
 /// A revealed order not settled this long after the reveal window is cancelled.
 pub const SETTLE_EXPIRY_SLOTS: u64 = 600;
 pub const FUNDING_INTERVAL: i64 = 3600;
-/// Hourly funding rate at full imbalance, and its cap (6 decimals: 100 = 0.01%).
-pub const FUNDING_K: i64 = 100;
-pub const FUNDING_CAP: i64 = 500;
-pub const LIQ_FEE_BPS: u16 = 100;
 
 #[account]
 #[derive(InitSpace)]
@@ -83,11 +80,7 @@ impl Vault {
     pub fn pay_profit(&mut self, profit: u64) -> Result<u64> {
         let available = self.available();
         let owed = self.owed().max(profit);
-        let paid = if available >= owed {
-            profit
-        } else {
-            mul_div(profit, available, owed)?
-        };
+        let paid = haircut::payout(profit, available, owed).map_err(risk)?;
         let from_pool = paid.min(self.pool);
         self.pool -= from_pool;
         self.insurance = sub(self.insurance, paid - from_pool)?;
@@ -188,22 +181,14 @@ pub struct Position {
 }
 
 impl Position {
-    fn sign(&self) -> i128 {
-        if self.side == 0 {
-            1
-        } else {
-            -1
-        }
-    }
-
     /// Price PnL at `price` for the whole position.
     pub fn pnl(&self, price: u64) -> Result<i128> {
-        Ok(self.sign() * (notional(self.size, price)? as i128 - self.entry_notional as i128))
+        rules::pnl(self.side == 0, self.size, self.entry_notional, price).map_err(risk)
     }
 
     /// Funding the position owes (negative: it receives).
     pub fn funding_due(&self, index: i64) -> i128 {
-        self.sign() * (index as i128 - self.funding_index as i128) * self.size as i128 / ONE as i128
+        rules::funding_due(self.side == 0, self.size, index, self.funding_index)
     }
 }
 

@@ -42,3 +42,8 @@ pub fn notional(size: u64, price: u64) -> Result<u64> {
 pub fn bps(amount: u64, rate: u16) -> Result<u64> {
     mul_div_up(amount, rate as u64, BPS as u64)
 }
+
+/// Errors from the risk rules are arithmetic errors on chain.
+pub fn risk(_: coldseal_percolator::RiskError) -> anchor_lang::error::Error {
+    error!(ColdError::Math)
+}
